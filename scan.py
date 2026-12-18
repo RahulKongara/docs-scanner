@@ -19,23 +19,46 @@ print("original:", original.shape, "small:", small.shape)
 
 gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
 blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-edges = cv2.Canny(blurred, 75, 200)
-cv2.imwrite("output/1_edges.png", edges)
+edges = cv2.Canny(blurred, 20, 60)
+# cv2.imwrite("output/1_edges.png", edges)
+
+#v2
+kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
+cv2.imwrite("output/1_edges.png", closed)
 
 # v1
 contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
 contours = sorted(contours, key=cv2.contourArea, reverse=True)[:5]
 
+height, width = small.shape[:2]
+min_area = 0.2 * height * width
+
+def touches_border(points, margin=3):
+    xs, ys = points[:, 0], points[:, 1]
+    return (
+        xs.min() < margin
+        or ys.min() < margin
+        or xs.max() > width - 1 - margin
+        or ys.max() > height - 1 - margin
+    )
+
 page = None
 for contour in contours:
-    perimeter = cv2.arcLength(contour, True)
-    corners = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
-    if len(corners) == 4:
-        page = corners
+    if cv2.contourArea(contour) < min_area:
+        break
+    hull = cv2.convexHull(contour)
+    perimeter = cv2.arcLength(hull, True)
+    for tolerance in (0.02, 0.03, 0.04, 0.05):
+        corners = cv2.approxPolyDP(hull, tolerance * perimeter, True)
+        if len(corners) == 4 and not touches_border(corners.reshape(4, 2)):
+            page = corners
+            break
+    if page is not None:
         break
     
 if page is None:
-    sys.exit("No four-cornered page found. Open 1_edges.png to see why.")
+    sys.exit("No page found. Open 1_edges.png to see why.")
     
 print("corners:", page.reshape(4, 2).tolist())
 outlined = small.copy()
