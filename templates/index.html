@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doc Scanner</title>
+    <script>
+        const saved = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme:dark)").matches;
+        const initial = saved || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", initial);
+    </script>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4f4f5;
+            --card: #ffffff;
+            --ink: #181818;
+            --muted: #71717a;
+            --accent: #2563eb;
+            --error: #b91c1c;
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #14347e;
+            --card: #000000;
+            --ink: #ffffff;
+            --muted: #d7d7db;
+            --accent: #323439;
+            --error: #c72b2b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--ink);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        main {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin: 0 0 4px;
+        }
+        .hint {
+            color: var(--muted);
+            margin: 0 0 20px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            border: 0;
+            border-radius: 12px;
+            font: inherit;
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .primary {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .secondary {
+            background: #c59d27;
+            color: var(--ink);
+            margin-top: 10px;
+        }
+        .button:disabled {
+            opacity: 0.5;
+        }
+        #scan {
+            margin-top: 12px;
+        }
+        #preview, .result {
+            width: 100%;
+            border-radius: 12px;
+            margin: 12px 0;
+        }
+        #preview {
+            display: none;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .error {
+            background: #fee2e2;
+            color: var(--error);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Doc Scanner</h1>
+        <p class="hint">Lay the page flat on a dark surface and shoot from above.</p>
+        <button id="theme-toggle" type="button" aria-label="Toggle color theme">Switch theme</button>
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if scan %}
+        <div class="card">
+            <img src="data:image/png;base64,{{ scan }}" alt="Scanned page" class="result">
+            <a href="data:image/png;base64,{{ scan }}" download="scan.png" class="button primary">Download scan</a>
+            <a href="/" class="button secondary">Scan another</a>
+        </div>
+        {% else %}
+        <form method="post" enctype="multipart/form-data" id="form" class="card">
+            <label for="photo" class="button secondary">Take or choose a photo</label>
+            <input type="file" name="photo" id="photo" accept="image/*">
+            <img alt="Selected photo" id="preview">
+            <button class="primary button" id="scan" disabled>Scan</button>
+        </form>
+        {% endif %}
+    </main>
+    <script>
+        const photo = document.getElementById("photo");
+        if (photo) {
+            photo.addEventListener("change", () => {
+                const file = photo.files[0];
+                if (!file) {
+                    return;
+                }
+                const preview = document.getElementById("preview");
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = "block";
+                document.getElementById("scan").disabled = false;
+            });
+
+            document.getElementById("form").addEventListener("submit", () => {
+                const button = document.getElementById("scan");
+                button.disabled = true;
+                button.textContext = "Scanning...";
+            });
+        }
+
+        const root = document.documentElement;
+        const toggleBtn = document.getElementById("theme-toggle");
+        function updateButtonLabel(theme) {
+            const next = theme == "dark" ? "light" : "dark";
+            toggleBtn.textContent = `Switch to ${next} mode`;
+            toggleBtn.setAttribute("aria-pressed", String(theme == "dark"));
+        }
+        updateButtonLabel(root.getAttribute("data-theme") || "light");
+
+        toggleBtn.addEventListener("click", () => {
+            const current = root.getAttribute("data-theme") == "dark" ? "dark" : "light";
+            const next = current == "dark" ? "light" : "dark";
+            root.setAttribute("data-theme", next);
+            localStorage.setItem("theme", next);
+            updateButtonLabel(next);
+        });
+    </script>
+</body>
+</html>
