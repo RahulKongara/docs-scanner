@@ -107,13 +107,21 @@
             border-radius: 12px;
             margin-bottom: 16px;
         }
+        .toggle {
+            margin-bottom: 10px;
+            background: #000;
+            color: #fff;
+            border-radius: 25px;
+            padding: 10px;
+            border: 0px;
+        }
     </style>
 </head>
 <body>
     <main>
         <h1>Doc Scanner</h1>
         <p class="hint">Lay the page flat on a dark surface and shoot from above.</p>
-        <button id="theme-toggle" type="button" aria-label="Toggle color theme">Switch theme</button>
+        <button id="theme-toggle" class="toggle" type="button" aria-label="Toggle color theme">Switch theme</button>
         {% if error %}
         <div class="error">{{ error }}</div>
         {% endif %}
